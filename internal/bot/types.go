@@ -1,0 +1,17 @@
+package bot
+
+import "github.com/mymmrac/telego"
+
+type HandleFunc func(*Bot, telego.Update) error
+
+type Handler interface {
+	Register(b *Bot)
+}
+
+type Command struct {
+	Name        string
+	Aliases     []string
+	Usage       string
+	Description string
+	Handler     HandleFunc
+}

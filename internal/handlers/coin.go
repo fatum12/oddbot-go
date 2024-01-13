@@ -1,0 +1,33 @@
+package handlers
+
+import (
+	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"github.com/mymmrac/telego"
+	tu "github.com/mymmrac/telego/telegoutil"
+	"math/rand"
+)
+
+type Coin struct {
+	sides []string
+}
+
+func NewCoin() *Coin {
+	return &Coin{
+		sides: []string{"орёл", "решка"},
+	}
+}
+
+func (h *Coin) Register(b *bot.Bot) {
+	b.AddCommand(bot.Command{
+		Name:        "coin",
+		Aliases:     []string{"монета"},
+		Description: `Бросает монетку и возвращает "орёл" или "решка"`,
+		Handler:     h.handle,
+	})
+}
+
+func (h *Coin) handle(b *bot.Bot, update telego.Update) (err error) {
+	res := h.sides[rand.Intn(len(h.sides))]
+	_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), res))
+	return
+}
