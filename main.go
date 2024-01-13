@@ -63,6 +63,7 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 	botHandlers := []bot.Handler{
 		handlers.NewHelp(),
 		handlers.NewPing(),
+		handlers.NewImage(googleClient),
 		handlers.NewCoin(),
 		handlers.NewGoogle(googleClient),
 	}

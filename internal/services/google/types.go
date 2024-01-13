@@ -1,8 +1,15 @@
 package google
 
+type SearchType string
+
+const (
+	SearchTypeImage SearchType = "image" // пользовательский поиск изображений
+)
+
 type SearchRequest struct {
-	Num   int    // Количество возвращаемых результатов поиска
-	Query string // Поисковый запрос
+	Num        int        // Количество возвращаемых результатов поиска
+	Query      string     // Поисковый запрос
+	SearchType SearchType // Указывает тип поиска. Если не указано, результаты ограничиваются веб-страницами.
 }
 
 type SearchResponse struct {
