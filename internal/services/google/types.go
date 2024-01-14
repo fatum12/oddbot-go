@@ -20,4 +20,9 @@ type SearchResult struct {
 	Title   string `json:"title"`   // Название результата поиска в виде обычного текста
 	Link    string `json:"link"`    // Полный URL-адрес, на который указывает результат поиска
 	Snippet string `json:"snippet"` // Фрагмент результата поиска в виде обычного текста
+	Image   Image  `json:"image"`   // Инкапсулирует всю информацию об изображении, возвращаемую в результатах поиска
+}
+
+type Image struct {
+	ContextLink string `json:"contextLink"` // URL-адрес, указывающий на веб-страницу, на которой размещено изображение
 }

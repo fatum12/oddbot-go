@@ -35,7 +35,7 @@ func (h *Image) handle(b *bot.Bot, update telego.Update) (err error) {
 	}
 
 	resp, err := h.client.Search(update.Context(), google.SearchRequest{
-		Num:        5,
+		Num:        4,
 		Query:      query,
 		SearchType: google.SearchTypeImage,
 	})
@@ -47,14 +47,22 @@ func (h *Image) handle(b *bot.Bot, update telego.Update) (err error) {
 	case len(resp.Items) == 0:
 		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Ничего не найдено"))
 	case len(resp.Items) == 1:
-		_, err = b.SendPhoto(tu.Photo(update.Message.Chat.ChatID(), telego.InputFile{URL: resp.Items[0].Link}))
+		item := resp.Items[0]
+		text, entities := tu.MessageEntities(tu.Entity(item.Title).TextLink(item.Image.ContextLink))
+		_, err = b.SendPhoto(tu.Photo(update.Message.Chat.ChatID(), telego.InputFile{URL: item.Link}).
+			WithCaption(text).
+			WithCaptionEntities(entities...),
+		)
 	default:
 		params := &telego.SendMediaGroupParams{
 			ChatID: update.Message.Chat.ChatID(),
-			Media:  make([]telego.InputMedia, 0, len(resp.Items)),
+			Media:  make([]telego.InputMedia, len(resp.Items)),
 		}
-		for _, item := range resp.Items {
-			params.Media = append(params.Media, tu.MediaPhoto(telego.InputFile{URL: item.Link}))
+		for i, item := range resp.Items {
+			text, entities := tu.MessageEntities(tu.Entity(item.Title).TextLink(item.Image.ContextLink))
+			params.Media[i] = tu.MediaPhoto(telego.InputFile{URL: item.Link}).
+				WithCaption(text).
+				WithCaptionEntities(entities...)
 		}
 		_, err = b.SendMediaGroup(params)
 	}
