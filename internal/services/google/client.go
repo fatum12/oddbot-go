@@ -46,6 +46,7 @@ func (c *Client) Search(ctx context.Context, req SearchRequest) (SearchResponse,
 	if req.SearchType != "" {
 		params["searchType"] = string(req.SearchType)
 	}
+
 	logger := logging.CtxLogger(ctx)
 	logger.Debugf("start google search: %+v", params)
 

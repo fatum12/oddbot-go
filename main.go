@@ -6,6 +6,7 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/config"
 	"bitbucket.org/fatum12/oddbot-go/internal/handlers"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
+	"bitbucket.org/fatum12/oddbot-go/internal/services/youtube"
 	"flag"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
@@ -66,6 +67,7 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		handlers.NewImage(googleClient),
 		handlers.NewCoin(),
 		handlers.NewGoogle(googleClient),
+		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey)),
 	}
 	for _, h := range botHandlers {
 		h.Register(b)
