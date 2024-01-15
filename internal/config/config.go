@@ -19,9 +19,17 @@ func Load(path string) (cfg Config, err error) {
 }
 
 type Config struct {
-	Token  string `yaml:"token"`
-	Debug  bool   `yaml:"debug"`
-	Google Google `yaml:"google"`
+	Token   string  `yaml:"token"`
+	Debug   bool    `yaml:"debug"`
+	Webhook Webhook `yaml:"webhook"`
+	Google  Google  `yaml:"google"`
+}
+
+type Webhook struct {
+	Enabled       bool   `yaml:"enabled"`
+	URL           string `yaml:"url"`
+	SecretToken   string `yaml:"secretToken"`
+	ListenAddress string `yaml:"listenAddress"`
 }
 
 type Google struct {
