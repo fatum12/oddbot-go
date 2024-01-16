@@ -1,0 +1,13 @@
+[Unit]
+Description=OddLabs telegram bot
+After=network.target
+
+[Service]
+Type=simple
+Restart=always
+User=jonny
+WorkingDirectory=/path/to/dir
+ExecStart=/path/to/dir/oddbot
+
+[Install]
+WantedBy=multi-user.target
