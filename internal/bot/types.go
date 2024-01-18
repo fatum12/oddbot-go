@@ -13,5 +13,6 @@ type Command struct {
 	Aliases     []string
 	Usage       string
 	Description string
+	Hidden      bool // Команда не показывается в help
 	Handler     HandleFunc
 }

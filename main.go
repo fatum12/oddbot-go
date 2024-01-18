@@ -110,6 +110,7 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		handlers.NewCoin(),
 		handlers.NewGoogle(googleClient),
 		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey)),
+		handlers.NewUserInfo(),
 	}
 	for _, h := range botHandlers {
 		h.Register(b)

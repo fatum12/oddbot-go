@@ -23,10 +23,15 @@ func (h *Help) Register(b *bot.Bot) {
 
 func (h *Help) handle(b *bot.Bot, update telego.Update) (err error) {
 	var res strings.Builder
-	for i, cmd := range b.Commands() {
+	var i int
+	for _, cmd := range b.Commands() {
+		if cmd.Hidden {
+			continue
+		}
 		if i > 0 {
 			res.WriteByte('\n')
 		}
+		i++
 		res.WriteByte('/')
 		res.WriteString(cmd.Name)
 		if cmd.Usage != "" {
