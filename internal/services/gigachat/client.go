@@ -84,9 +84,37 @@ func (c *Client) getAuthToken(ctx context.Context) (string, error) {
 	if result.ExpiresAt <= 0 {
 		return "", errors.New("gigachat auth: empty expires at in response")
 	}
-	expTime := time.UnixMilli(result.ExpiresAt)
+	expTime := time.UnixMilli(result.ExpiresAt).Add(-time.Minute)
 	logger.Debug("gigachat token exp time: ", expTime)
 	c.token = result.AccessToken
 	c.tokenExpTime = expTime
 	return c.token, nil
+}
+
+func (c *Client) sendRequest(ctx context.Context, method, uri string, body, result any) (*resty.Response, error) {
+	token, err := c.getAuthToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	logger := logging.CtxLogger(ctx)
+	logger.Debug("start gigachat request ", method, " ", uri)
+
+	req := c.client.R().
+		SetContext(ctx).
+		SetAuthToken(token)
+	if body != nil {
+		req.SetBody(body)
+	}
+	if result != nil {
+		req.SetResult(result)
+	}
+	resp, err := req.Execute(method, uri)
+	if err != nil {
+		return nil, errors.Wrap(err, "gigachat")
+	}
+	logger.Debugf("gigachat request finished, duration: %s, code: %d", resp.Time(), resp.StatusCode())
+	if !resp.IsSuccess() {
+		return nil, errors.Errorf("gigachat: unexpected response code %d, url %s, body: %s", resp.StatusCode(), resp.Request.URL, resp.Body())
+	}
+	return resp, nil
 }
