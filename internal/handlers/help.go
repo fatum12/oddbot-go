@@ -25,7 +25,7 @@ func (h *Help) handle(b *bot.Bot, update telego.Update) (err error) {
 	var res strings.Builder
 	var i int
 	for _, cmd := range b.Commands() {
-		if cmd.Hidden {
+		if cmd.Hidden || (cmd.Primary && !b.IsPrimaryChat(update.Message.Chat.ID)) {
 			continue
 		}
 		if i > 0 {

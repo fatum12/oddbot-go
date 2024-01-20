@@ -1,13 +1,19 @@
-# токен telegram бота
-token: 'secret'
-debug: false
-webhook:
-  enabled: false
-  # HTTPS URL to send updates to
-  url: 'https://example.com'
-  # A secret token to be sent in every webhook request
-  secretToken: 'secret2'
-  listenAddress: '127.0.0.1:1234'
+bot:
+  # Токен telegram бота
+  token: ''
+  debug: true
+  # Список идентификаторов основных чатов, в которых должны быть доступны все команды
+  primaryChats: []
+  webhook:
+    enabled: false
+    # HTTPS URL to send updates to
+    url: 'https://example.com/webhook'
+    # A secret token to be sent in every webhook request
+    secretToken: 'secret'
+    listenAddress: '127.0.0.1:1234'
 google:
   searchApiKey: ''
   searchId: ''
+gigaChat:
+  clientId: ''
+  secret: ''

@@ -14,5 +14,6 @@ type Command struct {
 	Usage       string
 	Description string
 	Hidden      bool // Команда не показывается в help
+	Primary     bool // Команда доступна только в основных чатах
 	Handler     HandleFunc
 }

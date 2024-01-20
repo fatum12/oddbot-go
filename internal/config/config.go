@@ -19,10 +19,16 @@ func Load(path string) (cfg Config, err error) {
 }
 
 type Config struct {
-	Token   string  `yaml:"token"`
-	Debug   bool    `yaml:"debug"`
-	Webhook Webhook `yaml:"webhook"`
-	Google  Google  `yaml:"google"`
+	Bot      Bot      `yaml:"bot"`
+	Google   Google   `yaml:"google"`
+	GigaChat GigaChat `yaml:"gigaChat"`
+}
+
+type Bot struct {
+	Token        string  `yaml:"token"`
+	Debug        bool    `yaml:"debug"`
+	PrimaryChats []int64 `yaml:"primaryChats"`
+	Webhook      Webhook `yaml:"webhook"`
 }
 
 type Webhook struct {
@@ -35,4 +41,9 @@ type Webhook struct {
 type Google struct {
 	SearchAPIKey string `yaml:"searchApiKey"`
 	SearchID     string `yaml:"searchId"`
+}
+
+type GigaChat struct {
+	ClientID string `yaml:"clientId"`
+	Secret   string `yaml:"secret"`
 }
