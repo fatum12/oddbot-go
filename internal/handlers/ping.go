@@ -13,7 +13,7 @@ func NewPing() *Ping {
 }
 
 func (h *Ping) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "ping",
 		Description: "Проверка доступности бота",
 		Handler:     h.handle,

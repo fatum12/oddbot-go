@@ -2,12 +2,14 @@ package main
 
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"bitbucket.org/fatum12/oddbot-go/internal/cache"
 	"bitbucket.org/fatum12/oddbot-go/internal/config"
 	"bitbucket.org/fatum12/oddbot-go/internal/handlers"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/gigachat"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/youtube"
 	"flag"
+	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
 	"os"
 	"os/signal"
@@ -39,13 +41,19 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		return err
 	}
 
+	redisClient := redis.NewClient(&redis.Options{
+		Addr: cfg.Redis.Address,
+		DB:   cfg.Redis.DB,
+	})
+	cacher := cache.NewRedisCache(redisClient)
+
 	googleClient := google.NewClient(cfg.Google)
 	botHandlers := []bot.Handler{
 		handlers.NewHelp(),
 		handlers.NewPing(),
 		handlers.NewImage(googleClient),
 		handlers.NewCoin(),
-		handlers.NewGoogle(googleClient),
+		handlers.NewGoogle(googleClient, cacher.WithNamespace("cmd:google:")),
 		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey)),
 		handlers.NewUserInfo(),
 		handlers.NewGigaChat(gigachat.NewClient(cfg.GigaChat)),

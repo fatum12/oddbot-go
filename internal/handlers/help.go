@@ -14,7 +14,7 @@ func NewHelp() *Help {
 }
 
 func (h *Help) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "help",
 		Description: "Показать справку по всем командам",
 		Handler:     h.handle,

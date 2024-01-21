@@ -15,7 +15,7 @@ func NewUserInfo() *UserInfo {
 }
 
 func (h *UserInfo) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "userinfo",
 		Description: "Возвращает информацию об отправителе сообщения",
 		Hidden:      true,

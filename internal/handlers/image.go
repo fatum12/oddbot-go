@@ -18,7 +18,7 @@ func NewImage(client *google.Client) *Image {
 }
 
 func (h *Image) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "img",
 		Aliases:     []string{"image"},
 		Usage:       "[запрос]",

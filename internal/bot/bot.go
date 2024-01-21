@@ -6,6 +6,7 @@ import (
 	"github.com/fasthttp/router"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
+	tu "github.com/mymmrac/telego/telegoutil"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/valyala/fasthttp"
@@ -78,11 +79,17 @@ func New(cfg config.Bot, logger logrus.FieldLogger) (*Bot, error) {
 		return nil, err
 	}
 
-	// внедряем logger
 	bh.Use(func(b *telego.Bot, update telego.Update, next th.Handler) {
+		// внедряем logger
 		entry := logger.WithField(logging.FieldRequestID, update.UpdateID)
 		ctx := logging.WithLogger(update.Context(), entry)
+
 		next(b, update.WithContext(ctx))
+
+		if update.CallbackQuery != nil {
+			// отвечаем на все входящие callback query
+			_ = b.AnswerCallbackQuery(tu.CallbackQuery(update.CallbackQuery.ID))
+		}
 	})
 
 	bot := &Bot{
@@ -126,7 +133,7 @@ func (b *Bot) IsPrimaryChat(chatID int64) bool {
 	return b.primaryChats[chatID]
 }
 
-func (b *Bot) AddCommand(cmd Command) {
+func (b *Bot) HandleCommand(cmd Command) {
 	h := func(_ *Bot, update telego.Update) error {
 		if cmd.Primary && !b.IsPrimaryChat(update.Message.Chat.ID) {
 			return nil
@@ -138,6 +145,10 @@ func (b *Bot) AddCommand(cmd Command) {
 		b.handle(h, commandEqual(alias))
 	}
 	b.commands = append(b.commands, cmd)
+}
+
+func (b *Bot) HandleCallbackQueryDataPrefix(prefix string, h HandleFunc) {
+	b.handle(h, th.CallbackDataPrefix(prefix))
 }
 
 func (b *Bot) Commands() []Command {

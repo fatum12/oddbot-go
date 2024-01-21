@@ -23,7 +23,7 @@ func NewGigaChat(client *gigachat.Client) *GigaChat {
 }
 
 func (h *GigaChat) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "gigachat",
 		Usage:       "[запрос]",
 		Description: "Отправить запрос нейросети GigaChat",

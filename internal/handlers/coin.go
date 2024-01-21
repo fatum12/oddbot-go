@@ -18,7 +18,7 @@ func NewCoin() *Coin {
 }
 
 func (h *Coin) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "coin",
 		Aliases:     []string{"монета"},
 		Description: `Бросает монетку и возвращает "орёл" или "решка"`,

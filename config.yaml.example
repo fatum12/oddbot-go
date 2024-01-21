@@ -11,6 +11,9 @@ bot:
     # A secret token to be sent in every webhook request
     secretToken: 'secret'
     listenAddress: '127.0.0.1:1234'
+redis:
+  address: '127.0.0.1:6379'
+  db: 1
 google:
   searchApiKey: ''
   searchId: ''

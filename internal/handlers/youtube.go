@@ -18,7 +18,7 @@ func NewYouTube(client *youtube.Client) *YouTube {
 }
 
 func (h *YouTube) Register(b *bot.Bot) {
-	b.AddCommand(bot.Command{
+	b.HandleCommand(bot.Command{
 		Name:        "youtube",
 		Aliases:     []string{"yt"},
 		Usage:       "[запрос]",

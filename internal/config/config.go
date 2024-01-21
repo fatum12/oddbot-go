@@ -20,6 +20,7 @@ func Load(path string) (cfg Config, err error) {
 
 type Config struct {
 	Bot      Bot      `yaml:"bot"`
+	Redis    Redis    `yaml:"redis"`
 	Google   Google   `yaml:"google"`
 	GigaChat GigaChat `yaml:"gigaChat"`
 }
@@ -36,6 +37,11 @@ type Webhook struct {
 	URL           string `yaml:"url"`
 	SecretToken   string `yaml:"secretToken"`
 	ListenAddress string `yaml:"listenAddress"`
+}
+
+type Redis struct {
+	Address string `yaml:"address"`
+	DB      int    `yaml:"db"`
 }
 
 type Google struct {
