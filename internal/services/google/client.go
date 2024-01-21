@@ -7,8 +7,8 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/config"
 	"context"
 	"github.com/go-resty/resty/v2"
+	"github.com/google/go-querystring/query"
 	"github.com/pkg/errors"
-	"strconv"
 	"time"
 )
 
@@ -32,36 +32,30 @@ func NewClient(cfg config.Google) *Client {
 	}
 }
 
-func (c *Client) Search(ctx context.Context, req SearchRequest) (SearchResponse, error) {
-	if req.Num < 1 {
-		req.Num = 1
+func (c *Client) Search(ctx context.Context, req *SearchRequest) (*SearchResponse, error) {
+	q, err := query.Values(req)
+	if err != nil {
+		return nil, errors.WithStack(err)
 	}
-	params := map[string]string{
-		"cx":  c.cfg.SearchID,
-		"gl":  "ru",
-		"hl":  "ru",
-		"num": strconv.Itoa(req.Num),
-		"q":   req.Query,
-	}
-	if req.SearchType != "" {
-		params["searchType"] = string(req.SearchType)
-	}
+	q.Set("cx", c.cfg.SearchID)
+	q.Set("gl", "ru")
+	q.Set("hl", "ru")
 
 	logger := logging.CtxLogger(ctx)
-	logger.Debugf("start google search: %+v", params)
+	logger.Debug("start google search: ", q.Encode())
 
-	var result SearchResponse
+	result := &SearchResponse{}
 	resp, err := c.client.R().
 		SetContext(ctx).
-		SetQueryParams(params).
-		SetResult(&result).
+		SetQueryParamsFromValues(q).
+		SetResult(result).
 		Get("")
 	if err != nil {
-		return result, errors.Wrap(err, "google search")
+		return nil, errors.Wrap(err, "google search")
 	}
 	logger.Debugf("google search finished, duration: %s, code: %d, body: %s", resp.Time(), resp.StatusCode(), resp.Body())
 	if !resp.IsSuccess() {
-		return result, errors.Errorf("google: unexpected response code %d, body: %s", resp.StatusCode(), resp.Body())
+		return nil, errors.Errorf("google: unexpected response code %d, body: %s", resp.StatusCode(), resp.Body())
 	}
 	return result, nil
 }

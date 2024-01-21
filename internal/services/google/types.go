@@ -7,9 +7,9 @@ const (
 )
 
 type SearchRequest struct {
-	Num        int        // Количество возвращаемых результатов поиска
-	Query      string     // Поисковый запрос
-	SearchType SearchType // Указывает тип поиска. Если не указано, результаты ограничиваются веб-страницами.
+	Num        int        `url:"num,omitempty"`        // Количество возвращаемых результатов поиска
+	Query      string     `url:"q,omitempty"`          // Поисковый запрос
+	SearchType SearchType `url:"searchType,omitempty"` // Указывает тип поиска. Если не указано, результаты ограничиваются веб-страницами.
 }
 
 type SearchResponse struct {

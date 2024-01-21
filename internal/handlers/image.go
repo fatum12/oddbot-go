@@ -34,7 +34,7 @@ func (h *Image) handle(b *bot.Bot, update telego.Update) (err error) {
 		return
 	}
 
-	resp, err := h.client.Search(update.Context(), google.SearchRequest{
+	resp, err := h.client.Search(update.Context(), &google.SearchRequest{
 		Num:        4,
 		Query:      query,
 		SearchType: google.SearchTypeImage,
