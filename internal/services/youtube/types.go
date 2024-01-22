@@ -33,5 +33,6 @@ type SearchResult struct {
 }
 
 type Snippet struct {
-	Title string `json:"title"`
+	Title        string `json:"title"`
+	ChannelTitle string `json:"channelTitle"`
 }

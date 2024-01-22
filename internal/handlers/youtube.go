@@ -34,7 +34,7 @@ func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
 		return
 	}
 
-	resp, err := h.client.Search(update.Context(), youtube.SearchRequest{
+	resp, err := h.client.Search(update.Context(), &youtube.SearchRequest{
 		Parts:          []string{"id", "snippet"},
 		MaxResults:     1,
 		Query:          query,
@@ -51,9 +51,11 @@ func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
 	}
 
 	result := resp.Items[0]
-	_, err = b.SendMessage(tu.Message(
+	_, err = b.SendMessage(tu.MessageWithEntities(
 		update.Message.Chat.ChatID(),
-		result.Snippet.Title+"\nhttps://www.youtube.com/watch?v="+result.ID.VideoID,
+		tu.Entity(result.Snippet.Title+"\n").Bold(),
+		tu.Entity(result.Snippet.ChannelTitle).Italic(),
+		tu.Entity("\nhttps://www.youtube.com/watch?v="+result.ID.VideoID),
 	))
 	return
 }

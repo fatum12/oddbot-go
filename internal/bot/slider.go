@@ -10,6 +10,7 @@ import (
 
 const callbackDataDelimiter = ":"
 
+// Slider создает inline кнопки вида "<предыдущая страница> <количество страниц> <следующая страница>"
 type Slider struct {
 	prefix string
 }
@@ -38,7 +39,7 @@ func (s *Slider) BuildButtons(currentPage, totalPages int, additionalData string
 	}
 	return []telego.InlineKeyboardButton{
 		tu.InlineKeyboardButton("\u00AB").WithCallbackData(s.prefix + additionalData + strconv.Itoa(prevPage)),
-		tu.InlineKeyboardButton(strconv.Itoa(currentPage) + "/" + strconv.Itoa(totalPages)).WithCallbackData("dummy"),
+		tu.InlineKeyboardButton(strconv.Itoa(currentPage) + "/" + strconv.Itoa(totalPages)).WithCallbackData("nop"),
 		tu.InlineKeyboardButton("\u00BB").WithCallbackData(s.prefix + additionalData + strconv.Itoa(nextPage)),
 	}
 }

@@ -29,26 +29,27 @@ func NewClient(apiKey string) *Client {
 	}
 }
 
-func (c *Client) Search(ctx context.Context, req SearchRequest) (result SearchResponse, err error) {
+func (c *Client) Search(ctx context.Context, req *SearchRequest) (*SearchResponse, error) {
 	v, err := query.Values(req)
 	if err != nil {
-		return result, errors.WithStack(err)
+		return nil, errors.WithStack(err)
 	}
 
 	logger := logging.CtxLogger(ctx)
 	logger.Debug("start youtube search: ", v.Encode())
 
+	result := &SearchResponse{}
 	resp, err := c.client.R().
 		SetContext(ctx).
 		SetQueryParamsFromValues(v).
-		SetResult(&result).
+		SetResult(result).
 		Get("/search")
 	if err != nil {
-		return result, errors.Wrap(err, "youtube search")
+		return nil, errors.Wrap(err, "youtube search")
 	}
 	logger.Debugf("youtube search finished, duration: %s, code: %d, body: %s", resp.Time(), resp.StatusCode(), resp.Body())
 	if !resp.IsSuccess() {
-		return result, errors.Errorf("youtube: unexpected response code %d, body: %s", resp.StatusCode(), resp.Body())
+		return nil, errors.Errorf("youtube: unexpected response code %d, body: %s", resp.StatusCode(), resp.Body())
 	}
 	return result, nil
 }
