@@ -147,8 +147,8 @@ func (b *Bot) HandleCommand(cmd Command) {
 	b.commands = append(b.commands, cmd)
 }
 
-func (b *Bot) HandleCallbackQueryDataPrefix(prefix string, h HandleFunc) {
-	b.handle(h, th.CallbackDataPrefix(prefix))
+func (b *Bot) HandleCallbackQuery(h HandleFunc, predicates ...th.Predicate) {
+	b.handle(h, predicates...)
 }
 
 func (b *Bot) Commands() []Command {

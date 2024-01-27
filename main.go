@@ -45,16 +45,16 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		Addr: cfg.Redis.Address,
 		DB:   cfg.Redis.DB,
 	})
-	cacher := cache.NewRedisCache(redisClient)
+	cacheStore := cache.NewRedisStore(redisClient)
 
 	googleClient := google.NewClient(cfg.Google)
 	botHandlers := []bot.Handler{
 		handlers.NewHelp(),
 		handlers.NewPing(),
-		handlers.NewImage(googleClient),
 		handlers.NewCoin(),
-		handlers.NewGoogle(googleClient, cacher.WithNamespace("cmd:google:")),
-		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey)),
+		handlers.NewImage(googleClient),
+		handlers.NewGoogle(googleClient, cacheStore.WithNamespace("cmd:google:")),
+		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey), cacheStore.WithNamespace("cmd:youtube:")),
 		handlers.NewUserInfo(),
 		handlers.NewGigaChat(gigachat.NewClient(cfg.GigaChat)),
 	}

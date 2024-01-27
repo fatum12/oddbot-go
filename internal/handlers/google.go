@@ -5,6 +5,7 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/cache"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
 	"github.com/mymmrac/telego"
+	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"github.com/pkg/errors"
 	"strconv"
@@ -13,14 +14,14 @@ import (
 
 type Google struct {
 	client *google.Client
-	cache  cache.ICache
+	cache  cache.IStore
 	slider *bot.Slider
 }
 
-func NewGoogle(client *google.Client, cacher cache.ICache) *Google {
+func NewGoogle(client *google.Client, cacheStore cache.IStore) *Google {
 	return &Google{
 		client: client,
-		cache:  cacher,
+		cache:  cacheStore,
 		slider: bot.NewSlider("google"),
 	}
 }
@@ -32,7 +33,7 @@ func (h *Google) Register(b *bot.Bot) {
 		Description: "Поиск в Google",
 		Handler:     h.handle,
 	})
-	b.HandleCallbackQueryDataPrefix(h.slider.Prefix(), h.handleSlider)
+	b.HandleCallbackQuery(h.handleSlider, th.CallbackDataPrefix(h.slider.Prefix()))
 }
 
 func (h *Google) handle(b *bot.Bot, update telego.Update) (err error) {
