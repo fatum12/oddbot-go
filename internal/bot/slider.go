@@ -39,7 +39,8 @@ func (s *Slider) BuildButtons(currentPage, totalPages int, additionalData string
 	}
 	return []telego.InlineKeyboardButton{
 		tu.InlineKeyboardButton("\u00AB").WithCallbackData(s.prefix + additionalData + strconv.Itoa(prevPage)),
-		tu.InlineKeyboardButton(strconv.Itoa(currentPage) + "/" + strconv.Itoa(totalPages)).WithCallbackData("nop"),
+		tu.InlineKeyboardButton(strconv.Itoa(currentPage) + "/" + strconv.Itoa(totalPages)).
+			WithCallbackData(s.prefix + additionalData + "1"),
 		tu.InlineKeyboardButton("\u00BB").WithCallbackData(s.prefix + additionalData + strconv.Itoa(nextPage)),
 	}
 }
