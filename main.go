@@ -9,6 +9,8 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/youtube"
 	"flag"
+	"github.com/go-redsync/redsync/v4"
+	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
 	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
 	"os"
@@ -46,6 +48,7 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		DB:   cfg.Redis.DB,
 	})
 	cacheStore := cache.NewRedisStore(redisClient)
+	locker := redsync.New(goredis.NewPool(redisClient))
 
 	googleClient := google.NewClient(cfg.Google)
 	botHandlers := []bot.Handler{
@@ -56,7 +59,7 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		handlers.NewGoogle(googleClient, cacheStore.WithNamespace("cmd:google:")),
 		handlers.NewYouTube(youtube.NewClient(cfg.Google.SearchAPIKey), cacheStore.WithNamespace("cmd:youtube:")),
 		handlers.NewUserInfo(),
-		handlers.NewGigaChat(gigachat.NewClient(cfg.GigaChat)),
+		handlers.NewGigaChat(gigachat.NewClient(cfg.GigaChat), cacheStore.WithNamespace("cmd:gigachat:"), locker),
 	}
 	for _, h := range botHandlers {
 		h.Register(b)

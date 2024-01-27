@@ -10,7 +10,7 @@ import (
 
 var ErrNotFound = errors.New("cache: key not found")
 
-// RedisStore хранит кеш в redis
+// RedisStore хранит кеш в redis.
 type RedisStore struct {
 	redis     *redis.Client
 	namespace string
@@ -40,6 +40,11 @@ func (s *RedisStore) Set(ctx context.Context, key string, value any, ttl time.Du
 		return errors.WithStack(err)
 	}
 	err = s.redis.Set(ctx, s.buildKey(key), data, ttl).Err()
+	return errors.WithStack(err)
+}
+
+func (s *RedisStore) Delete(ctx context.Context, key string) error {
+	err := s.redis.Del(ctx, s.buildKey(key)).Err()
 	return errors.WithStack(err)
 }
 
