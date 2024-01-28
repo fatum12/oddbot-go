@@ -4,6 +4,7 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
 	"bitbucket.org/fatum12/oddbot-go/internal/cache"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/youtube"
+	"context"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
@@ -37,14 +38,13 @@ func (h *YouTube) Register(b *bot.Bot) {
 	b.HandleCallbackQuery(h.handleSlider, th.CallbackDataPrefix(h.slider.Prefix()))
 }
 
-func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
-	query := update.Message.Text
+func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Укажите поисковый запрос"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
 		return
 	}
 
-	ctx := update.Context()
 	resp, err := h.client.Search(ctx, &youtube.SearchRequest{
 		Parts:          []string{"id", "snippet"},
 		MaxResults:     10,
@@ -57,12 +57,12 @@ func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
 		return
 	}
 	if len(resp.Items) == 0 {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Ничего не найдено"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
 		return
 	}
 
-	msgIDStr := strconv.Itoa(update.Message.MessageID)
-	cacheKey := h.buildCacheKey(update.Message.Chat.ID, msgIDStr)
+	msgIDStr := strconv.Itoa(message.MessageID)
+	cacheKey := h.buildCacheKey(message.Chat.ID, msgIDStr)
 	err = h.cache.Set(ctx, cacheKey, resp.Items, 20*time.Minute)
 	if err != nil {
 		return
@@ -70,7 +70,7 @@ func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
 
 	result := resp.Items[0]
 	params := &telego.SendMessageParams{
-		ChatID: update.Message.Chat.ChatID(),
+		ChatID: message.Chat.ChatID(),
 		ReplyMarkup: tu.InlineKeyboard(
 			h.slider.BuildButtons(1, len(resp.Items), msgIDStr),
 		),
@@ -80,8 +80,7 @@ func (h *YouTube) handle(b *bot.Bot, update telego.Update) (err error) {
 	return
 }
 
-func (h *YouTube) handleSlider(b *bot.Bot, update telego.Update) (err error) {
-	callbackQuery := update.CallbackQuery
+func (h *YouTube) handleSlider(ctx context.Context, b *bot.Bot, callbackQuery telego.CallbackQuery) (err error) {
 	page, msgIDStr, err := h.slider.ParseCallbackData(callbackQuery.Data)
 	if err != nil {
 		return
@@ -92,7 +91,7 @@ func (h *YouTube) handleSlider(b *bot.Bot, update telego.Update) (err error) {
 
 	var items []youtube.SearchResult
 	cacheKey := h.buildCacheKey(callbackQuery.Message.Chat.ID, msgIDStr)
-	err = h.cache.Get(update.Context(), cacheKey, &items)
+	err = h.cache.Get(ctx, cacheKey, &items)
 	if errors.Is(err, cache.ErrNotFound) {
 		// данные не найдены в кеше - удаляем кнопки навигации из сообщения
 		_, err = b.EditMessageReplyMarkup(&telego.EditMessageReplyMarkupParams{

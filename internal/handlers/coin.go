@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"context"
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"math/rand"
@@ -26,8 +27,8 @@ func (h *Coin) Register(b *bot.Bot) {
 	})
 }
 
-func (h *Coin) handle(b *bot.Bot, update telego.Update) (err error) {
+func (h *Coin) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
 	res := h.sides[rand.Intn(len(h.sides))]
-	_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), res))
+	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), res))
 	return
 }

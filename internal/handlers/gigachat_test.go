@@ -35,7 +35,7 @@ func TestGigaChatFindImageID(t *testing.T) {
 		},
 	}
 
-	h := NewGigaChat(nil)
+	h := NewGigaChat(nil, nil, nil)
 
 	for _, testCase := range cases {
 		res, err := h.findImageID(testCase.input)

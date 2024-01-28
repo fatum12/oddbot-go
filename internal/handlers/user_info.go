@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"context"
 	"encoding/json"
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
@@ -23,24 +24,23 @@ func (h *UserInfo) Register(b *bot.Bot) {
 	})
 }
 
-func (h *UserInfo) handle(b *bot.Bot, update telego.Update) (err error) {
-	msg := update.Message
+func (h *UserInfo) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
 	var entities []tu.MessageEntityCollection
-	if msg.From != nil {
+	if message.From != nil {
 		var from tu.MessageEntityCollection
-		from, err = h.serialize(msg.From)
+		from, err = h.serialize(message.From)
 		if err != nil {
 			return
 		}
 		entities = append(entities, tu.Entity("User:\n"), from)
 	}
-	chat, err := h.serialize(msg.Chat)
+	chat, err := h.serialize(message.Chat)
 	if err != nil {
 		return
 	}
 	entities = append(entities, tu.Entity("Chat:\n"), chat)
 
-	_, err = b.SendMessage(tu.MessageWithEntities(msg.Chat.ChatID(), entities...))
+	_, err = b.SendMessage(tu.MessageWithEntities(message.Chat.ChatID(), entities...))
 	return
 }
 

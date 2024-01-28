@@ -48,22 +48,21 @@ func (h *GigaChat) Register(b *bot.Bot) {
 	})
 }
 
-func (h *GigaChat) handleMessage(b *bot.Bot, update telego.Update) (err error) {
-	query := update.Message.Text
+func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Укажите запрос"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите запрос"))
 		return
 	}
 
-	ctx := update.Context()
-	mutex, ok, err := h.lockChat(ctx, update.Message.Chat.ID)
+	mutex, ok, err := h.lockChat(ctx, message.Chat.ID)
 	if err != nil {
 		return
 	}
 	if !ok {
 		_, err = b.SendMessage(
-			tu.Message(update.Message.Chat.ChatID(), "Обрабатываю предыдущий запрос, подождите").
-				WithReplyToMessageID(update.Message.MessageID),
+			tu.Message(message.Chat.ChatID(), "Обрабатываю предыдущий запрос, подождите").
+				WithReplyToMessageID(message.MessageID),
 		)
 		return
 	}
@@ -71,7 +70,7 @@ func (h *GigaChat) handleMessage(b *bot.Bot, update telego.Update) (err error) {
 
 	// загружаем историю сообщений чата
 	var history []gigachat.ChatMessage
-	cacheKey := h.buildHistoryCacheKey(update.Message.Chat.ID)
+	cacheKey := h.buildHistoryCacheKey(message.Chat.ID)
 	err = h.cache.Get(ctx, cacheKey, &history)
 	if err != nil && !errors.Is(err, cache.ErrNotFound) {
 		return
@@ -89,7 +88,7 @@ func (h *GigaChat) handleMessage(b *bot.Bot, update telego.Update) (err error) {
 		return
 	}
 	if len(resp.Choices) == 0 {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Не удалось получить ответ"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Не удалось получить ответ"))
 		return
 	}
 
@@ -105,11 +104,11 @@ func (h *GigaChat) handleMessage(b *bot.Bot, update telego.Update) (err error) {
 		if err != nil {
 			return
 		}
-		_, err = b.SendPhoto(tu.Photo(update.Message.Chat.ChatID(), telego.InputFile{
+		_, err = b.SendPhoto(tu.Photo(message.Chat.ChatID(), telego.InputFile{
 			File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
 		}))
 	} else {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), reply.Content))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), reply.Content))
 	}
 	if err != nil {
 		return
@@ -129,26 +128,25 @@ func (h *GigaChat) handleMessage(b *bot.Bot, update telego.Update) (err error) {
 }
 
 // Начинает новый диалог, история сообщений удаляется.
-func (h *GigaChat) handleNewDialog(b *bot.Bot, update telego.Update) (err error) {
-	ctx := update.Context()
-	mutex, ok, err := h.lockChat(ctx, update.Message.Chat.ID)
+func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+	mutex, ok, err := h.lockChat(ctx, message.Chat.ID)
 	if err != nil {
 		return
 	}
 	if !ok {
 		_, err = b.SendMessage(
-			tu.Message(update.Message.Chat.ChatID(), "Дождитесь ответа на предыдущий запрос").
-				WithReplyToMessageID(update.Message.MessageID),
+			tu.Message(message.Chat.ChatID(), "Дождитесь ответа на предыдущий запрос").
+				WithReplyToMessageID(message.MessageID),
 		)
 		return
 	}
 	defer h.unlock(ctx, mutex)
 
-	err = h.cache.Delete(ctx, h.buildHistoryCacheKey(update.Message.Chat.ID))
+	err = h.cache.Delete(ctx, h.buildHistoryCacheKey(message.Chat.ID))
 	if err != nil {
 		return
 	}
-	_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "История сообщений удалена"))
+	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "История сообщений удалена"))
 	return
 }
 

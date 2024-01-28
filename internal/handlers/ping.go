@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"context"
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
 )
@@ -20,7 +21,7 @@ func (h *Ping) Register(b *bot.Bot) {
 	})
 }
 
-func (*Ping) handle(b *bot.Bot, update telego.Update) (err error) {
-	_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "pong"))
+func (*Ping) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
+	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "pong"))
 	return
 }

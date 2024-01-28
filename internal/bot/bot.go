@@ -134,21 +134,23 @@ func (b *Bot) IsPrimaryChat(chatID int64) bool {
 }
 
 func (b *Bot) HandleCommand(cmd Command) {
-	h := func(_ *Bot, update telego.Update) error {
+	f := func(_ *Bot, update telego.Update) error {
 		if cmd.Primary && !b.IsPrimaryChat(update.Message.Chat.ID) {
 			return nil
 		}
 		update.Message.Text = trimCommandName(update.Message.Text)
-		return cmd.Handler(b, update)
+		return cmd.Handler(update.Context(), b, *update.Message)
 	}
 	for _, alias := range append([]string{cmd.Name}, cmd.Aliases...) {
-		b.handle(h, commandEqual(alias))
+		b.handle(f, commandEqual(alias))
 	}
 	b.commands = append(b.commands, cmd)
 }
 
-func (b *Bot) HandleCallbackQuery(h HandleFunc, predicates ...th.Predicate) {
-	b.handle(h, predicates...)
+func (b *Bot) HandleCallbackQuery(f CallbackQueryFunc, predicates ...th.Predicate) {
+	b.handle(func(_ *Bot, update telego.Update) error {
+		return f(update.Context(), b, *update.CallbackQuery)
+	}, predicates...)
 }
 
 func (b *Bot) Commands() []Command {

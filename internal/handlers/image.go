@@ -3,6 +3,7 @@ package handlers
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
+	"context"
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
 )
@@ -27,14 +28,14 @@ func (h *Image) Register(b *bot.Bot) {
 	})
 }
 
-func (h *Image) handle(b *bot.Bot, update telego.Update) (err error) {
-	query := update.Message.Text
+func (h *Image) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Укажите поисковый запрос"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
 		return
 	}
 
-	resp, err := h.client.Search(update.Context(), &google.SearchRequest{
+	resp, err := h.client.Search(ctx, &google.SearchRequest{
 		Num:        4,
 		Query:      query,
 		SearchType: google.SearchTypeImage,
@@ -45,17 +46,17 @@ func (h *Image) handle(b *bot.Bot, update telego.Update) (err error) {
 
 	switch {
 	case len(resp.Items) == 0:
-		_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), "Ничего не найдено"))
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
 	case len(resp.Items) == 1:
 		item := resp.Items[0]
 		text, entities := tu.MessageEntities(tu.Entity(item.Title).TextLink(item.Image.ContextLink))
-		_, err = b.SendPhoto(tu.Photo(update.Message.Chat.ChatID(), telego.InputFile{URL: item.Link}).
+		_, err = b.SendPhoto(tu.Photo(message.Chat.ChatID(), telego.InputFile{URL: item.Link}).
 			WithCaption(text).
 			WithCaptionEntities(entities...),
 		)
 	default:
 		params := &telego.SendMediaGroupParams{
-			ChatID: update.Message.Chat.ChatID(),
+			ChatID: message.Chat.ChatID(),
 			Media:  make([]telego.InputMedia, len(resp.Items)),
 		}
 		for i, item := range resp.Items {

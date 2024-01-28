@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bitbucket.org/fatum12/oddbot-go/internal/bot"
+	"context"
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"strings"
@@ -21,11 +22,11 @@ func (h *Help) Register(b *bot.Bot) {
 	})
 }
 
-func (h *Help) handle(b *bot.Bot, update telego.Update) (err error) {
+func (h *Help) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
 	var res strings.Builder
 	var i int
 	for _, cmd := range b.Commands() {
-		if cmd.Hidden || (cmd.Primary && !b.IsPrimaryChat(update.Message.Chat.ID)) {
+		if cmd.Hidden || (cmd.Primary && !b.IsPrimaryChat(message.Chat.ID)) {
 			continue
 		}
 		if i > 0 {
@@ -40,6 +41,6 @@ func (h *Help) handle(b *bot.Bot, update telego.Update) (err error) {
 		}
 		res.WriteString(" - " + cmd.Description)
 	}
-	_, err = b.SendMessage(tu.Message(update.Message.Chat.ChatID(), res.String()))
+	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), res.String()))
 	return
 }
