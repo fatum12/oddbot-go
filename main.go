@@ -8,6 +8,7 @@ import (
 	"bitbucket.org/fatum12/oddbot-go/internal/services/gigachat"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/google"
 	"bitbucket.org/fatum12/oddbot-go/internal/services/youtube"
+	"context"
 	"flag"
 	"github.com/go-redsync/redsync/v4"
 	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
@@ -47,6 +48,10 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		Addr: cfg.Redis.Address,
 		DB:   cfg.Redis.DB,
 	})
+	if err = redisClient.Ping(context.Background()).Err(); err != nil {
+		logger.Fatal("redis is not available: ", err)
+	}
+
 	cacheStore := cache.NewRedisStore(redisClient)
 	locker := redsync.New(goredis.NewPool(redisClient))
 

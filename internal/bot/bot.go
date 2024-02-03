@@ -138,7 +138,7 @@ func (b *Bot) HandleCommand(cmd Command) {
 		if cmd.Primary && !b.IsPrimaryChat(update.Message.Chat.ID) {
 			return nil
 		}
-		update.Message.Text = trimCommandName(update.Message.Text)
+		update.Message.Text = TrimCommandName(update.Message.Text)
 		return cmd.Handler(update.Context(), b, *update.Message)
 	}
 	for _, alias := range append([]string{cmd.Name}, cmd.Aliases...) {
@@ -165,7 +165,7 @@ func (b *Bot) handle(f HandleFunc, predicates ...th.Predicate) {
 	}, predicates...)
 }
 
-func trimCommandName(text string) string {
+func TrimCommandName(text string) string {
 	if strings.HasPrefix(text, "/") {
 		pos := strings.IndexByte(text, ' ')
 		if pos >= 0 {

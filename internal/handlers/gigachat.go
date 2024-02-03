@@ -9,6 +9,7 @@ import (
 	"context"
 	"github.com/go-redsync/redsync/v4"
 	"github.com/mymmrac/telego"
+	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
@@ -17,6 +18,8 @@ import (
 	"strings"
 	"time"
 )
+
+var gigachatRedrawButton = tu.InlineKeyboardButton("↻").WithCallbackData("gigachat:redraw")
 
 type GigaChat struct {
 	client *gigachat.Client
@@ -46,6 +49,7 @@ func (h *GigaChat) Register(b *bot.Bot) {
 		Primary:     true,
 		Handler:     h.handleNewDialog,
 	})
+	b.HandleCallbackQuery(h.handleRedraw, th.CallbackDataEqual(gigachatRedrawButton.CallbackData))
 }
 
 func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
@@ -104,9 +108,15 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		if err != nil {
 			return
 		}
-		_, err = b.SendPhoto(tu.Photo(message.Chat.ChatID(), telego.InputFile{
-			File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
-		}))
+		_, err = b.SendPhoto(
+			tu.Photo(message.Chat.ChatID(), telego.InputFile{
+				File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
+			}).
+				WithReplyToMessageID(message.MessageID).
+				WithReplyMarkup(tu.InlineKeyboard(
+					tu.InlineKeyboardRow(gigachatRedrawButton),
+				)),
+		)
 	} else {
 		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), reply.Content))
 	}
@@ -150,6 +160,69 @@ func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message tele
 	return
 }
 
+// Обрабатывает нажатие на inline кнопку перерисовки изображения.
+func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery telego.CallbackQuery) (err error) {
+	logger := logging.CtxLogger(ctx)
+	message := callbackQuery.Message
+	if message == nil {
+		logger.Info("empty message in callback query")
+		return
+	}
+	if message.ReplyToMessage == nil {
+		logger.Info("empty ReplyToMessage")
+		return
+	}
+	query := bot.TrimCommandName(message.ReplyToMessage.Text)
+	if query == "" {
+		logger.Info("empty query")
+		return
+	}
+
+	mutex, ok, err := h.lockChat(ctx, message.Chat.ID)
+	if err != nil {
+		return
+	}
+	if !ok {
+		err = b.AnswerCallbackQuery(tu.CallbackQuery(callbackQuery.ID).WithText("Обрабатываю предыдущий запрос, подождите"))
+		return
+	}
+	defer h.unlock(ctx, mutex)
+
+	resp, err := h.client.SingleCompletion(ctx, query)
+	if err != nil {
+		return
+	}
+	if len(resp.Choices) == 0 {
+		logger.Info("empty gigachat response")
+		return
+	}
+	reply := resp.Choices[0].Message
+	imageID, err := h.findImageID(reply.Content)
+	if err != nil {
+		return
+	}
+	if imageID == "" {
+		logger.Info("image id not found in gigachat response")
+		return
+	}
+	var image []byte
+	image, err = h.client.GetFileContent(ctx, imageID)
+	if err != nil {
+		return
+	}
+	_, err = b.EditMessageMedia(&telego.EditMessageMediaParams{
+		ChatID:    message.Chat.ChatID(),
+		MessageID: message.MessageID,
+		Media: tu.MediaPhoto(telego.InputFile{
+			File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
+		}),
+		ReplyMarkup: tu.InlineKeyboard(
+			tu.InlineKeyboardRow(gigachatRedrawButton),
+		),
+	})
+	return
+}
+
 func (h *GigaChat) findImageID(content string) (imageID string, err error) {
 	tokenizer := html.NewTokenizer(strings.NewReader(content))
 	for {
@@ -180,6 +253,7 @@ func (h *GigaChat) buildHistoryCacheKey(chatID int64) string {
 	return "history:" + strconv.FormatInt(chatID, 10)
 }
 
+// Создает блокировку чата для защиты от параллельного выполнения запросов и сохранения правильного порядка сообщений в истории.
 func (h *GigaChat) lockChat(ctx context.Context, chatID int64) (*redsync.Mutex, bool, error) {
 	m := h.locker.NewMutex("lock:gigachat:"+strconv.FormatInt(chatID, 10), redsync.WithExpiry(time.Minute))
 	err := m.TryLockContext(ctx)

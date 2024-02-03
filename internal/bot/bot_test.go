@@ -21,7 +21,7 @@ func TestTrimCommandName(t *testing.T) {
 
 	for _, testCase := range cases {
 		t.Run(testCase.input, func(t *testing.T) {
-			res := trimCommandName(testCase.input)
+			res := TrimCommandName(testCase.input)
 			require.Equal(t, testCase.result, res)
 		})
 	}
