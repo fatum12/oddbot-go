@@ -153,6 +153,15 @@ func (b *Bot) HandleCallbackQuery(f CallbackQueryFunc, predicates ...th.Predicat
 	}, predicates...)
 }
 
+func (b *Bot) HandleInlineQueryCommand(f InlineQueryFunc, command string) {
+	prefix := command + " "
+	b.handle(func(_ *Bot, update telego.Update) error {
+		// удаляем команду из запроса
+		update.InlineQuery.Query = strings.TrimSpace(strings.TrimPrefix(update.InlineQuery.Query, prefix))
+		return f(update.Context(), b, *update.InlineQuery)
+	}, th.InlineQueryPrefix(prefix))
+}
+
 func (b *Bot) Commands() []Command {
 	return b.commands
 }

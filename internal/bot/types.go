@@ -5,9 +5,12 @@ import (
 	"github.com/mymmrac/telego"
 )
 
-type HandleFunc func(*Bot, telego.Update) error
-type MessageFunc func(context.Context, *Bot, telego.Message) error
-type CallbackQueryFunc func(context.Context, *Bot, telego.CallbackQuery) error
+type (
+	HandleFunc        func(*Bot, telego.Update) error
+	MessageFunc       func(context.Context, *Bot, telego.Message) error
+	CallbackQueryFunc func(context.Context, *Bot, telego.CallbackQuery) error
+	InlineQueryFunc   func(context.Context, *Bot, telego.InlineQuery) error
+)
 
 type Handler interface {
 	Register(b *Bot)
