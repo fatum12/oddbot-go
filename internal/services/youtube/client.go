@@ -8,10 +8,15 @@ import (
 	"github.com/go-resty/resty/v2"
 	"github.com/google/go-querystring/query"
 	"github.com/pkg/errors"
+	"net/url"
 	"time"
 )
 
 const baseURL = "https://youtube.googleapis.com/youtube/v3"
+
+func VideoURL(videoID string) string {
+	return "https://www.youtube.com/watch?v=" + url.QueryEscape(videoID)
+}
 
 type Client struct {
 	client *resty.Client

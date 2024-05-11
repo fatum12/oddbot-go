@@ -11,6 +11,7 @@ import (
 	"github.com/pkg/errors"
 	"strconv"
 	"time"
+	"unicode/utf8"
 )
 
 type YouTube struct {
@@ -36,6 +37,8 @@ func (h *YouTube) Register(b *bot.Bot) {
 		Handler:     h.handle,
 	})
 	b.HandleCallbackQuery(h.handleSlider, th.CallbackDataPrefix(h.slider.Prefix()))
+	b.HandleInlineQueryCommand(h.handleInlineQuery, "youtube")
+	b.HandleInlineQueryCommand(h.handleInlineQuery, "yt")
 }
 
 func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
@@ -45,14 +48,7 @@ func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message
 		return
 	}
 
-	resp, err := h.client.Search(ctx, &youtube.SearchRequest{
-		Parts:          []string{"id", "snippet"},
-		MaxResults:     10,
-		Query:          query,
-		RegionCode:     "RU",
-		Types:          []youtube.ResourceType{youtube.ResourceTypeVideo},
-		VideoDimension: youtube.VideoDimension2D,
-	})
+	resp, err := h.doSearch(ctx, query)
 	if err != nil {
 		return
 	}
@@ -126,6 +122,52 @@ func (h *YouTube) renderSearchResult(result youtube.SearchResult) (string, []tel
 	return tu.MessageEntities(
 		tu.Entity(result.Snippet.Title+"\n").Bold(),
 		tu.Entity(result.Snippet.ChannelTitle).Italic(),
-		tu.Entity("\nhttps://www.youtube.com/watch?v="+result.ID.VideoID),
+		tu.Entity("\n"+youtube.VideoURL(result.ID.VideoID)),
 	)
+}
+
+func (h *YouTube) doSearch(ctx context.Context, query string) (*youtube.SearchResponse, error) {
+	return h.client.Search(ctx, &youtube.SearchRequest{
+		Parts:          []string{"id", "snippet"},
+		MaxResults:     10,
+		Query:          query,
+		RegionCode:     "RU",
+		Types:          []youtube.ResourceType{youtube.ResourceTypeVideo},
+		VideoDimension: youtube.VideoDimension2D,
+	})
+}
+
+// Обрабатывает inline поисковые запросы из строки ввода сообщения.
+func (h *YouTube) handleInlineQuery(ctx context.Context, b *bot.Bot, inlineQuery telego.InlineQuery) (err error) {
+	query := inlineQuery.Query
+	if utf8.RuneCountInString(query) < 3 {
+		// не обрабатываем слишком короткие запросы
+		return
+	}
+
+	resp, err := h.doSearch(ctx, query)
+	if err != nil {
+		return
+	}
+	if len(resp.Items) == 0 {
+		return
+	}
+
+	results := make([]telego.InlineQueryResult, len(resp.Items))
+	for i, item := range resp.Items {
+		content := &telego.InputTextMessageContent{}
+		content.MessageText, content.Entities = h.renderSearchResult(item)
+		thumbnail := item.Snippet.Thumbnails.Medium
+		results[i] = tu.ResultArticle(strconv.Itoa(i), item.Snippet.Title, content).
+			WithURL(youtube.VideoURL(item.ID.VideoID)).
+			WithDescription(item.Snippet.Description).
+			WithThumbnailURL(thumbnail.URL).
+			WithThumbnailWidth(thumbnail.Width).
+			WithThumbnailHeight(thumbnail.Height)
+	}
+	err = b.AnswerInlineQuery(&telego.AnswerInlineQueryParams{
+		InlineQueryID: inlineQuery.ID,
+		Results:       results,
+	})
+	return
 }

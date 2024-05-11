@@ -33,6 +33,20 @@ type SearchResult struct {
 }
 
 type Snippet struct {
-	Title        string `json:"title"`
-	ChannelTitle string `json:"channelTitle"`
+	Title        string     `json:"title"`
+	Description  string     `json:"description"`
+	Thumbnails   Thumbnails `json:"thumbnails"`
+	ChannelTitle string     `json:"channelTitle"`
+}
+
+type Thumbnails struct {
+	Default Thumbnail `json:"default"`
+	Medium  Thumbnail `json:"medium"`
+	High    Thumbnail `json:"high"`
+}
+
+type Thumbnail struct {
+	URL    string `json:"url"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
 }
