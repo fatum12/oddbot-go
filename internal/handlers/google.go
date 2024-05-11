@@ -11,6 +11,7 @@ import (
 	"github.com/pkg/errors"
 	"strconv"
 	"time"
+	"unicode/utf8"
 )
 
 type Google struct {
@@ -32,12 +33,13 @@ func (h *Google) Register(b *bot.Bot) {
 		Name:        "google",
 		Usage:       "[запрос]",
 		Description: "Поиск в Google",
-		Handler:     h.handle,
+		Handler:     h.handleCommand,
 	})
 	b.HandleCallbackQuery(h.handleSlider, th.CallbackDataPrefix(h.slider.Prefix()))
+	b.HandleInlineQueryCommand(h.handleInlineQuery, "google")
 }
 
-func (h *Google) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+func (h *Google) handleCommand(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	query := message.Text
 	if query == "" {
 		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
@@ -123,4 +125,38 @@ func (h *Google) renderSearchResult(result google.SearchResult) (string, []teleg
 		tu.Entity("\n"+result.Snippet+"\n"),
 		tu.Entity(result.DisplayLink).Italic(),
 	)
+}
+
+// Обрабатывает inline поисковые запросы из строки ввода сообщения.
+func (h *Google) handleInlineQuery(ctx context.Context, b *bot.Bot, inlineQuery telego.InlineQuery) (err error) {
+	query := inlineQuery.Query
+	if utf8.RuneCountInString(query) < 3 {
+		// не обрабатываем слишком короткие запросы
+		return
+	}
+
+	resp, err := h.client.Search(ctx, &google.SearchRequest{
+		Num:   10,
+		Query: query,
+	})
+	if err != nil {
+		return
+	}
+	if len(resp.Items) == 0 {
+		return
+	}
+
+	results := make([]telego.InlineQueryResult, len(resp.Items))
+	for i, item := range resp.Items {
+		content := &telego.InputTextMessageContent{}
+		content.MessageText, content.Entities = h.renderSearchResult(item)
+		results[i] = tu.ResultArticle(strconv.Itoa(i), item.Title, content).
+			WithURL(item.Link).
+			WithDescription(item.Snippet)
+	}
+	err = b.AnswerInlineQuery(&telego.AnswerInlineQueryParams{
+		InlineQueryID: inlineQuery.ID,
+		Results:       results,
+	})
+	return
 }
