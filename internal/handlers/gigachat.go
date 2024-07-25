@@ -86,7 +86,8 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		Content: query,
 	})
 	resp, err := h.client.Completions(ctx, &gigachat.CompletionsRequest{
-		Messages: history,
+		Messages:     history,
+		FunctionCall: gigachat.FunctionCallAuto,
 	})
 	if err != nil {
 		return

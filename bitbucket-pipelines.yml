@@ -6,7 +6,7 @@ pipelines:
     v*:
       - step:
           name: Build app
-          image: golang:1.21-alpine
+          image: golang:1.22-alpine
           caches:
             - gomod
             - gocache

@@ -6,8 +6,9 @@ import (
 )
 
 type CompletionsRequest struct {
-	Model    Model         `json:"model"`
-	Messages []ChatMessage `json:"messages"`
+	Model        Model         `json:"model"`
+	Messages     []ChatMessage `json:"messages"`
+	FunctionCall FunctionCall  `json:"function_call,omitempty"`
 }
 
 type CompletionsResponse struct {
