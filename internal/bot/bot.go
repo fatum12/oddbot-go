@@ -3,6 +3,7 @@ package bot
 import (
 	"bitbucket.org/fatum12/golibs/logging"
 	"bitbucket.org/fatum12/oddbot-go/internal/config"
+	"context"
 	"github.com/fasthttp/router"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
@@ -12,7 +13,6 @@ import (
 	"github.com/valyala/fasthttp"
 	"net/url"
 	"strings"
-	"time"
 )
 
 type Bot struct {
@@ -74,7 +74,7 @@ func New(cfg config.Bot, logger logrus.FieldLogger) (*Bot, error) {
 		}
 	}
 
-	bh, err := th.NewBotHandler(engine, updates, th.WithStopTimeout(10*time.Second))
+	bh, err := th.NewBotHandler(engine, updates)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func (b *Bot) Start() {
 }
 
 // Stop останавливает обработку обновлений
-func (b *Bot) Stop() {
+func (b *Bot) Stop(ctx context.Context) {
 	if b.cfg.Webhook.Enabled {
 		b.logger.Info("stopping webhook...")
 		if err := b.StopWebhook(); err != nil {
@@ -125,7 +125,7 @@ func (b *Bot) Stop() {
 		b.StopLongPolling()
 	}
 	b.logger.Info("stopping bot handler...")
-	b.router.Stop()
+	b.router.StopWithContext(ctx)
 	b.logger.Info("bot handler stopped")
 }
 

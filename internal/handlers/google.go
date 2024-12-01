@@ -86,14 +86,17 @@ func (h *Google) handleSlider(ctx context.Context, b *bot.Bot, callbackQuery tel
 		return errors.New("google command: empty message id in slider handler")
 	}
 
+	message := callbackQuery.Message
+	chat := message.GetChat()
+
 	var items []google.SearchResult
-	cacheKey := h.buildCacheKey(callbackQuery.Message.Chat.ID, msgIDStr)
+	cacheKey := h.buildCacheKey(message.GetChat().ID, msgIDStr)
 	err = h.cache.Get(ctx, cacheKey, &items)
 	if errors.Is(err, cache.ErrNotFound) {
 		// данные не найдены в кеше - удаляем кнопки навигации из сообщения
 		_, err = b.EditMessageReplyMarkup(&telego.EditMessageReplyMarkupParams{
-			ChatID:    callbackQuery.Message.Chat.ChatID(),
-			MessageID: callbackQuery.Message.MessageID,
+			ChatID:    chat.ChatID(),
+			MessageID: message.GetMessageID(),
 		})
 		return
 	}
@@ -103,8 +106,8 @@ func (h *Google) handleSlider(ctx context.Context, b *bot.Bot, callbackQuery tel
 
 	if page <= len(items) {
 		params := &telego.EditMessageTextParams{
-			ChatID:    callbackQuery.Message.Chat.ChatID(),
-			MessageID: callbackQuery.Message.MessageID,
+			ChatID:    chat.ChatID(),
+			MessageID: message.GetMessageID(),
 			ReplyMarkup: tu.InlineKeyboard(
 				h.slider.BuildButtons(page, len(items), msgIDStr),
 			),

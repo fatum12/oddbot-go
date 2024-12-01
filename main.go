@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 func main() {
@@ -78,6 +79,9 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 	sig := <-sigChan
 	logger.Info("got signal: ", sig)
 
-	b.Stop()
+	stopCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	b.Stop(stopCtx)
 	return nil
 }

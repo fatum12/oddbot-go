@@ -35,5 +35,6 @@ func (c *Client) SingleCompletion(ctx context.Context, message string) (*Complet
 				Content: message,
 			},
 		},
+		FunctionCall: FunctionCallAuto,
 	})
 }

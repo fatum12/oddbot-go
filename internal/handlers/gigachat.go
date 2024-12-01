@@ -66,7 +66,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 	if !ok {
 		_, err = b.SendMessage(
 			tu.Message(message.Chat.ChatID(), "Обрабатываю предыдущий запрос, подождите").
-				WithReplyToMessageID(message.MessageID),
+				WithReplyParameters(&telego.ReplyParameters{MessageID: message.MessageID}),
 		)
 		return
 	}
@@ -113,7 +113,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 			tu.Photo(message.Chat.ChatID(), telego.InputFile{
 				File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
 			}).
-				WithReplyToMessageID(message.MessageID).
+				WithReplyParameters(&telego.ReplyParameters{MessageID: message.MessageID}).
 				WithReplyMarkup(tu.InlineKeyboard(
 					tu.InlineKeyboardRow(gigachatRedrawButton),
 				)),
@@ -147,7 +147,7 @@ func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message tele
 	if !ok {
 		_, err = b.SendMessage(
 			tu.Message(message.Chat.ChatID(), "Дождитесь ответа на предыдущий запрос").
-				WithReplyToMessageID(message.MessageID),
+				WithReplyParameters(&telego.ReplyParameters{MessageID: message.MessageID}),
 		)
 		return
 	}
@@ -164,10 +164,14 @@ func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message tele
 // Обрабатывает нажатие на inline кнопку перерисовки изображения.
 func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery telego.CallbackQuery) (err error) {
 	logger := logging.CtxLogger(ctx)
-	message := callbackQuery.Message
-	if message == nil {
-		logger.Info("empty message in callback query")
+	m := callbackQuery.Message
+	if !m.IsAccessible() {
+		logger.Info("message not accessible in callback query")
 		return
+	}
+	message, ok := m.(*telego.Message)
+	if !ok {
+		return errors.New("cannot cast message to *telego.Message")
 	}
 	if message.ReplyToMessage == nil {
 		logger.Info("empty ReplyToMessage")
@@ -204,6 +208,7 @@ func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery t
 	}
 	if imageID == "" {
 		logger.Info("image id not found in gigachat response")
+		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), reply.Content))
 		return
 	}
 	var image []byte
