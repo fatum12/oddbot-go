@@ -17,7 +17,7 @@ type CompletionsResponse struct {
 
 func (c *Client) Completions(ctx context.Context, req *CompletionsRequest) (*CompletionsResponse, error) {
 	if req.Model == "" {
-		req.Model = ModelGigaChatLatest
+		req.Model = ModelGigaChat
 	}
 	result := &CompletionsResponse{}
 	_, err := c.sendRequest(ctx, resty.MethodPost, "/chat/completions", req, result)

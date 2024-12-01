@@ -1,9 +1,16 @@
 package gigachat
 
+// MaxPhotoSize максимальный размер одного изображения в запросе.
+const MaxPhotoSize = 15 * 1024 * 1024
+
+// MaxDocumentSize максимальный размер одного текстового файла в запросе.
+const MaxDocumentSize = 30 * 1024 * 1024
+
 type Model string
 
 const (
-	ModelGigaChatLatest Model = "GigaChat:latest"
+	ModelGigaChat    Model = "GigaChat"
+	ModelGigaChatPro Model = "GigaChat-Pro"
 )
 
 type Role string
@@ -24,10 +31,19 @@ const (
 )
 
 type ChatMessage struct {
-	Role    Role   `json:"role"`
-	Content string `json:"content"`
+	Role        Role     `json:"role"`
+	Content     string   `json:"content"`
+	Attachments []string `json:"attachments,omitempty"`
 }
 
 type Choice struct {
 	Message ChatMessage `json:"message"`
 }
+
+// FilePurpose назначение загружаемого файла.
+type FilePurpose string
+
+const (
+	// FilePurposeGeneral файл для генерации ответа модели.
+	FilePurposeGeneral FilePurpose = "general"
+)

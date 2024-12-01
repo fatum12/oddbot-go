@@ -14,6 +14,8 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
 	"io"
+	"net/http"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -80,15 +82,28 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		return
 	}
 
+	// обрабатываем прикрепленные файлы
+	attachmentID, err := h.handleFileAttachment(ctx, b, message)
+	if err != nil {
+		return
+	}
+
 	// получаем ответ нейросети
-	history = append(history, gigachat.ChatMessage{
+	gigaReq := &gigachat.CompletionsRequest{
+		FunctionCall: gigachat.FunctionCallAuto,
+	}
+	gigaMessage := gigachat.ChatMessage{
 		Role:    gigachat.RoleUser,
 		Content: query,
-	})
-	resp, err := h.client.Completions(ctx, &gigachat.CompletionsRequest{
-		Messages:     history,
-		FunctionCall: gigachat.FunctionCallAuto,
-	})
+	}
+	if attachmentID != "" {
+		gigaMessage.Attachments = append(gigaMessage.Attachments, attachmentID)
+		gigaReq.Model = gigachat.ModelGigaChatPro
+	}
+	history = append(history, gigaMessage)
+	gigaReq.Messages = history
+
+	resp, err := h.client.Completions(ctx, gigaReq)
 	if err != nil {
 		return
 	}
@@ -275,4 +290,59 @@ func (h *GigaChat) unlock(ctx context.Context, m *redsync.Mutex) {
 	if err != nil {
 		logging.CtxLogger(ctx).Errorf("%+v", errors.Wrap(err, "gigachat: unlock chat"))
 	}
+}
+
+// Находит в сообщении фото или документ и загружает его в хранилище файлов gigachat.
+func (h *GigaChat) handleFileAttachment(ctx context.Context, b *bot.Bot, message telego.Message) (string, error) {
+	if len(message.Photo) == 0 {
+		return "", nil
+	}
+	logger := logging.CtxLogger(ctx)
+
+	// ищем фото подходящего размера
+	i := len(message.Photo) - 1
+	for i >= 0 {
+		if message.Photo[i].FileSize <= gigachat.MaxPhotoSize {
+			break
+		}
+		i--
+	}
+	if i < 0 {
+		logger.Info("cannot select file with suitable size")
+		return "", nil
+	}
+	logger.Info("selected file: ", message.Photo[i])
+
+	selectedFileID := message.Photo[i].FileID
+	file, err := b.GetFile(&telego.GetFileParams{FileID: selectedFileID})
+	if err != nil {
+		return "", errors.WithStack(err)
+	}
+	filePath := b.FileDownloadURL(file.FilePath)
+
+	logger.Info("downloading file from telegram: ", filePath)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, filePath, nil)
+	if err != nil {
+		return "", errors.WithStack(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", errors.WithStack(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	logger.Info("response code: ", resp.StatusCode)
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return "", errors.Errorf("invalid response code: %d", resp.StatusCode)
+	}
+
+	gigaResp, err := h.client.UploadFile(ctx, &gigachat.UploadFileRequest{
+		File:     resp.Body,
+		FileName: path.Base(filePath),
+		Purpose:  gigachat.FilePurposeGeneral,
+	})
+	if err != nil {
+		return "", err
+	}
+	logger.Info("file uploaded with id: ", gigaResp.ID)
+	return gigaResp.ID, nil
 }

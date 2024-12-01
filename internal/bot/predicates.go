@@ -17,7 +17,10 @@ func commandEqual(command string) th.Predicate {
 
 		matches := commandRegexp.FindStringSubmatch(update.Message.Text)
 		if len(matches) != th.CommandMatchGroupsLen {
-			return false
+			matches = commandRegexp.FindStringSubmatch(update.Message.Caption)
+			if len(matches) != th.CommandMatchGroupsLen {
+				return false
+			}
 		}
 
 		return strings.EqualFold(matches[th.CommandMatchCmdGroup], command)

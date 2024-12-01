@@ -24,7 +24,7 @@ type Client struct {
 	cfg    config.GigaChat
 	client *resty.Client
 
-	tokenMux     sync.Mutex
+	tokenMutex   sync.Mutex
 	token        string
 	tokenExpTime time.Time
 }
@@ -49,8 +49,8 @@ type authResponse struct {
 
 // https://developers.sber.ru/docs/ru/gigachat/api/authorization
 func (c *Client) getAuthToken(ctx context.Context) (string, error) {
-	c.tokenMux.Lock()
-	defer c.tokenMux.Unlock()
+	c.tokenMutex.Lock()
+	defer c.tokenMutex.Unlock()
 
 	if c.token != "" && c.tokenExpTime.After(time.Now()) {
 		return c.token, nil
@@ -92,27 +92,39 @@ func (c *Client) getAuthToken(ctx context.Context) (string, error) {
 }
 
 func (c *Client) sendRequest(ctx context.Context, method, uri string, body, result any) (*resty.Response, error) {
-	token, err := c.getAuthToken(ctx)
-	if err != nil {
-		return nil, err
-	}
-	logger := logging.CtxLogger(ctx)
-	logger.Debug("start gigachat request ", method, " ", uri)
-
 	req := c.client.R().
-		SetContext(ctx).
-		SetAuthToken(token)
+		SetContext(ctx)
 	if body != nil {
 		req.SetBody(body)
 	}
 	if result != nil {
 		req.SetResult(result)
 	}
+
+	req, err := c.withAuthToken(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return c.handleRequest(ctx, method, uri, req)
+}
+
+func (c *Client) withAuthToken(ctx context.Context, req *resty.Request) (*resty.Request, error) {
+	token, err := c.getAuthToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return req.SetAuthToken(token), nil
+}
+
+func (c *Client) handleRequest(ctx context.Context, method, uri string, req *resty.Request) (*resty.Response, error) {
+	logger := logging.CtxLogger(ctx)
+
+	logger.Info("start gigachat request ", method, " ", uri)
 	resp, err := req.Execute(method, uri)
 	if err != nil {
 		return nil, errors.Wrap(err, "gigachat")
 	}
-	logger.Debugf("gigachat request finished, duration: %s, code: %d", resp.Time(), resp.StatusCode())
+	logger.Infof("gigachat request finished, duration: %s, code: %d", resp.Time(), resp.StatusCode())
 	if !resp.IsSuccess() {
 		return nil, errors.Errorf("gigachat: unexpected response code %d, url %s, body: %s", resp.StatusCode(), resp.Request.URL, resp.Body())
 	}

@@ -139,6 +139,10 @@ func (b *Bot) HandleCommand(cmd Command) {
 			return nil
 		}
 		update.Message.Text = TrimCommandName(update.Message.Text)
+		update.Message.Caption = TrimCommandName(update.Message.Caption)
+		if update.Message.Text == "" {
+			update.Message.Text = update.Message.Caption
+		}
 		return cmd.Handler(update.Context(), b, *update.Message)
 	}
 	for _, alias := range append([]string{cmd.Name}, cmd.Aliases...) {
