@@ -14,6 +14,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
 	"io"
+	"math/rand"
 	"net/http"
 	"path"
 	"strconv"
@@ -83,13 +84,21 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 	}
 
 	// обрабатываем прикрепленные файлы
-	attachmentID, err := h.handleFileAttachment(ctx, b, message)
+	attachmentID, err := h.handleFileAttachment(ctx, b, &message)
 	if err != nil {
 		return
+	}
+	if attachmentID == "" && message.ReplyToMessage != nil {
+		logging.CtxLogger(ctx).Info("check attachments in replied message")
+		attachmentID, err = h.handleFileAttachment(ctx, b, message.ReplyToMessage)
+		if err != nil {
+			return
+		}
 	}
 
 	// получаем ответ нейросети
 	gigaReq := &gigachat.CompletionsRequest{
+		Model:        gigachat.ModelGigaChat,
 		FunctionCall: gigachat.FunctionCallAuto,
 	}
 	gigaMessage := gigachat.ChatMessage{
@@ -98,7 +107,9 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 	}
 	if attachmentID != "" {
 		gigaMessage.Attachments = append(gigaMessage.Attachments, attachmentID)
-		gigaReq.Model = gigachat.ModelGigaChatPro
+		// распределяем бесплатный лимит токенов между моделями
+		models := []gigachat.Model{gigachat.ModelGigaChatPro, gigachat.ModelGigaChatMax}
+		gigaReq.Model = models[rand.Intn(len(models))]
 	}
 	history = append(history, gigaMessage)
 	gigaReq.Messages = history
@@ -293,11 +304,43 @@ func (h *GigaChat) unlock(ctx context.Context, m *redsync.Mutex) {
 }
 
 // Находит в сообщении фото или документ и загружает его в хранилище файлов gigachat.
-func (h *GigaChat) handleFileAttachment(ctx context.Context, b *bot.Bot, message telego.Message) (string, error) {
+func (h *GigaChat) handleFileAttachment(ctx context.Context, b *bot.Bot, message *telego.Message) (string, error) {
+	if len(message.Photo) != 0 {
+		return h.handlePhotoAttachment(ctx, b, message)
+	}
+	if message.Document == nil {
+		return "", nil
+	}
+
+	logger := logging.CtxLogger(ctx)
+
+	// проверяем прикрепленный документ
+	doc := message.Document
+	logger.Info("processing document attachment")
+	var maxFileSize int64
+	if gigachat.IsSupportedDocumentMimeType(doc.MimeType) {
+		maxFileSize = gigachat.MaxDocumentSize
+	} else if gigachat.IsSupportedPhotoMimeType(doc.MimeType) {
+		maxFileSize = gigachat.MaxPhotoSize
+	} else {
+		logger.Info("unsupported document mime: ", doc.MimeType)
+		return "", nil
+	}
+	if doc.FileSize > maxFileSize {
+		logger.Info("file size too big: ", doc.FileSize)
+		return "", nil
+	}
+
+	return h.reuploadAttachment(ctx, b, doc.FileID)
+}
+
+func (h *GigaChat) handlePhotoAttachment(ctx context.Context, b *bot.Bot, message *telego.Message) (string, error) {
 	if len(message.Photo) == 0 {
 		return "", nil
 	}
+
 	logger := logging.CtxLogger(ctx)
+	logger.Info("processing photo attachments")
 
 	// ищем фото подходящего размера
 	i := len(message.Photo) - 1
@@ -308,13 +351,19 @@ func (h *GigaChat) handleFileAttachment(ctx context.Context, b *bot.Bot, message
 		i--
 	}
 	if i < 0 {
-		logger.Info("cannot select file with suitable size")
+		logger.Info("cannot select photo with suitable size")
 		return "", nil
 	}
-	logger.Info("selected file: ", message.Photo[i])
+	logger.Info("selected photo: ", message.Photo[i])
 
-	selectedFileID := message.Photo[i].FileID
-	file, err := b.GetFile(&telego.GetFileParams{FileID: selectedFileID})
+	return h.reuploadAttachment(ctx, b, message.Photo[i].FileID)
+}
+
+// Выгружает файл из telegram и загружает его в хранилище gigachat.
+func (h *GigaChat) reuploadAttachment(ctx context.Context, b *bot.Bot, fileID string) (string, error) {
+	logger := logging.CtxLogger(ctx)
+
+	file, err := b.GetFile(&telego.GetFileParams{FileID: fileID})
 	if err != nil {
 		return "", errors.WithStack(err)
 	}
