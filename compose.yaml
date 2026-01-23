@@ -1,0 +1,15 @@
+services:
+  app_prod:
+    profiles: [ prod ]
+    build:
+      context: .
+      dockerfile: ./docker/prod/Dockerfile
+    environment:
+      - TZ=Europe/Moscow
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:8
