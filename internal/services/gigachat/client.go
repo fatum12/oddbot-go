@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	baseURL = "https://gigachat.devices.sberbank.ru/api/v1"
+	baseURL = "https://api.giga.chat/v1"
 	authURL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
 )
 

@@ -14,7 +14,6 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
 	"io"
-	"math/rand"
 	"net/http"
 	"path"
 	"strconv"
@@ -107,9 +106,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 	}
 	if attachmentID != "" {
 		gigaMessage.Attachments = append(gigaMessage.Attachments, attachmentID)
-		// распределяем бесплатный лимит токенов между моделями
-		models := []gigachat.Model{gigachat.ModelGigaChatPro, gigachat.ModelGigaChatMax}
-		gigaReq.Model = models[rand.Intn(len(models))]
+		gigaReq.Model = gigachat.ModelGigaChatUltra
 	}
 	history = append(history, gigaMessage)
 	gigaReq.Messages = history

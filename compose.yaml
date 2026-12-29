@@ -1,6 +1,5 @@
 services:
-  app_prod:
-    profiles: [ prod ]
+  app:
     build:
       context: .
       dockerfile: ./docker/prod/Dockerfile

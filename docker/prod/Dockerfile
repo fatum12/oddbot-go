@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ RUN go mod download
 COPY . .
 RUN go build --ldflags="-s -w" -o oddbot
 
-FROM alpine:3.23
+FROM alpine:3.25
 
 WORKDIR /app
 

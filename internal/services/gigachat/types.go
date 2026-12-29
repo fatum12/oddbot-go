@@ -3,9 +3,10 @@ package gigachat
 type Model string
 
 const (
-	ModelGigaChat    Model = "GigaChat"
-	ModelGigaChatPro Model = "GigaChat-Pro"
-	ModelGigaChatMax Model = "GigaChat-Max"
+	ModelGigaChat      Model = "GigaChat-2"
+	ModelGigaChatPro   Model = "GigaChat-2-Pro"
+	ModelGigaChatMax   Model = "GigaChat-2-Max"
+	ModelGigaChatUltra Model = "GigaChat-3-Ultra"
 )
 
 type Role string
