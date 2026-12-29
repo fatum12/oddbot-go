@@ -23,7 +23,7 @@ func (h *Help) Register(b *bot.Bot) {
 	})
 }
 
-func (h *Help) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
+func (h *Help) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	var res strings.Builder
 	var i int
 	for _, cmd := range b.Commands() {
@@ -42,6 +42,6 @@ func (h *Help) handle(_ context.Context, b *bot.Bot, message telego.Message) (er
 		}
 		res.WriteString(" - " + cmd.Description)
 	}
-	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), res.String()))
+	_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), res.String()))
 	return
 }

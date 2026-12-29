@@ -4,7 +4,6 @@ import (
 	"bitbucket.org/fatum12/golibs/logging"
 	"bitbucket.org/fatum12/oddbot-go/internal/config"
 	"context"
-	"github.com/fasthttp/router"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
@@ -22,6 +21,9 @@ type Bot struct {
 	cfg    config.Bot
 	logger logrus.FieldLogger
 
+	updatesCancel context.CancelFunc
+	webhookServer *fasthttp.Server
+
 	commands     []Command
 	primaryChats map[int64]bool // Список основных чатов в формате map[<chat id>]true
 }
@@ -32,71 +34,76 @@ func New(cfg config.Bot, logger logrus.FieldLogger) (*Bot, error) {
 		return nil, err
 	}
 
+	updatesCtx, updatesCancel := context.WithCancel(context.Background())
+
 	var updates <-chan telego.Update
+	var webhookServer *fasthttp.Server
 	if cfg.Webhook.Enabled {
 		logger.Info("updates via webhook")
 		var u *url.URL
 		u, err = url.Parse(cfg.Webhook.URL)
 		if err != nil {
+			updatesCancel()
 			return nil, errors.Wrap(err, "parse webhook url")
 		}
-		updates, err = engine.UpdatesViaWebhook(u.Path,
-			// Set fast http server that will be used to handle webhooks (default telego.FastHTTPWebhookServer)
+		webhookServer = &fasthttp.Server{}
+		updates, err = engine.UpdatesViaWebhook(updatesCtx,
 			// Note: If SecretToken is non-empty, it will be verified on each request
-			telego.WithWebhookServer(telego.FastHTTPWebhookServer{
-				Logger:      engine.Logger(),
-				Server:      &fasthttp.Server{},
-				Router:      router.New(),
-				SecretToken: cfg.Webhook.SecretToken,
-			}),
+			telego.WebhookFastHTTP(webhookServer, u.Path, cfg.Webhook.SecretToken),
 			// Calls SetWebhook before starting webhook
-			telego.WithWebhookSet(&telego.SetWebhookParams{
+			telego.WithWebhookSet(updatesCtx, &telego.SetWebhookParams{
 				URL:         cfg.Webhook.URL,
 				SecretToken: cfg.Webhook.SecretToken,
 			}),
 		)
 		if err != nil {
+			updatesCancel()
 			return nil, errors.Wrap(err, "updates via webhook")
 		}
 
 		// Start server for receiving requests from the Telegram
 		go func() {
 			logger.Info("starting webhook...")
-			if e := engine.StartWebhook(cfg.Webhook.ListenAddress); e != nil {
+			if e := webhookServer.ListenAndServe(cfg.Webhook.ListenAddress); e != nil {
 				logger.Fatal("start webhook: ", e)
 			}
 		}()
 	} else {
 		logger.Info("updates via long polling")
-		updates, err = engine.UpdatesViaLongPolling(nil)
+		updates, err = engine.UpdatesViaLongPolling(updatesCtx, nil)
 		if err != nil {
+			updatesCancel()
 			return nil, errors.Wrap(err, "updates via long polling")
 		}
 	}
 
 	bh, err := th.NewBotHandler(engine, updates)
 	if err != nil {
+		updatesCancel()
 		return nil, err
 	}
 
-	bh.Use(func(b *telego.Bot, update telego.Update, next th.Handler) {
+	bh.Use(func(ctx *th.Context, update telego.Update) error {
 		// внедряем logger
 		entry := logger.WithField(logging.FieldRequestID, update.UpdateID)
-		ctx := logging.WithLogger(update.Context(), entry)
+		ctx = ctx.WithContext(logging.WithLogger(ctx.Context(), entry))
 
-		next(b, update.WithContext(ctx))
+		err := ctx.Next(update)
 
 		if update.CallbackQuery != nil {
 			// отвечаем на все входящие callback query
-			_ = b.AnswerCallbackQuery(tu.CallbackQuery(update.CallbackQuery.ID))
+			_ = ctx.Bot().AnswerCallbackQuery(ctx.Context(), tu.CallbackQuery(update.CallbackQuery.ID))
 		}
+		return err
 	})
 
 	bot := &Bot{
-		Bot:    engine,
-		router: bh,
-		cfg:    cfg,
-		logger: logger,
+		Bot:           engine,
+		router:        bh,
+		cfg:           cfg,
+		logger:        logger,
+		updatesCancel: updatesCancel,
+		webhookServer: webhookServer,
 	}
 
 	bot.primaryChats = make(map[int64]bool, len(cfg.PrimaryChats))
@@ -108,24 +115,33 @@ func New(cfg config.Bot, logger logrus.FieldLogger) (*Bot, error) {
 }
 
 // Start запускает обработку обновлений (блокирующий вызов)
-func (b *Bot) Start() {
+func (b *Bot) Start() error {
 	b.logger.Info("starting bot handler...")
-	b.router.Start()
+	return b.router.Start()
 }
 
 // Stop останавливает обработку обновлений
 func (b *Bot) Stop(ctx context.Context) {
 	if b.cfg.Webhook.Enabled {
 		b.logger.Info("stopping webhook...")
-		if err := b.StopWebhook(); err != nil {
-			b.logger.Error("stop webhook: ", err)
+		if b.updatesCancel != nil {
+			b.updatesCancel()
+		}
+		if b.webhookServer != nil {
+			if err := b.webhookServer.ShutdownWithContext(ctx); err != nil {
+				b.logger.Error("stop webhook: ", err)
+			}
 		}
 	} else {
 		b.logger.Info("stopping long polling...")
-		b.StopLongPolling()
+		if b.updatesCancel != nil {
+			b.updatesCancel()
+		}
 	}
 	b.logger.Info("stopping bot handler...")
-	b.router.StopWithContext(ctx)
+	if err := b.router.StopWithContext(ctx); err != nil {
+		b.logger.Error("stop bot handler: ", err)
+	}
 	b.logger.Info("bot handler stopped")
 }
 
@@ -171,10 +187,12 @@ func (b *Bot) Commands() []Command {
 }
 
 func (b *Bot) handle(f HandleFunc, predicates ...th.Predicate) {
-	b.router.Handle(func(_ *telego.Bot, update telego.Update) {
+	b.router.Handle(func(ctx *th.Context, update telego.Update) error {
+		update = update.WithContext(ctx.Context())
 		if err := f(b, update); err != nil {
-			logging.CtxLogger(update.Context()).Error(err)
+			logging.CtxLogger(ctx.Context()).Error(err)
 		}
+		return nil
 	}, predicates...)
 }
 

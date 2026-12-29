@@ -3,18 +3,24 @@ package google
 type SearchType string
 
 const (
-	SearchTypeImage SearchType = "image" // пользовательский поиск изображений
+	SearchTypeImage SearchType = "image" // Пользовательский поиск изображений
 )
 
 type SearchRequest struct {
-	Num        int        `url:"num,omitempty"`        // Количество возвращаемых результатов поиска
-	Query      string     `url:"q,omitempty"`          // Поисковый запрос
-	SearchType SearchType `url:"searchType,omitempty"` // Указывает тип поиска. Если не указано, результаты ограничиваются веб-страницами.
-	FileType   string     `url:"fileType,omitempty"`   // Ограничивает результаты файлами указанного расширения https://developers.google.com/search/docs/crawling-indexing/indexable-file-types?hl=ru&visit_id=638426361272270131-3265555804&rd=1
+	// Количество возвращаемых результатов поиска
+	Num int `url:"num,omitempty"`
+	// Поисковый запрос
+	Query string `url:"q,omitempty"`
+	// Указывает тип поиска. Если не указано, результаты ограничиваются веб-страницами.
+	SearchType SearchType `url:"searchType,omitempty"`
+	// Ограничивает результаты файлами указанного расширения
+	// https://developers.google.com/search/docs/crawling-indexing/indexable-file-types?hl=ru&visit_id=638426361272270131-3265555804&rd=1
+	FileType string `url:"fileType,omitempty"`
 }
 
 type SearchResponse struct {
-	Items []SearchResult `json:"items"` // Текущий набор результатов пользовательского поиска
+	// Текущий набор результатов пользовательского поиска
+	Items []SearchResult `json:"items"`
 }
 
 type SearchResult struct {

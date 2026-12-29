@@ -71,7 +71,11 @@ func startBot(cfg config.Config, logger logrus.FieldLogger) error {
 		h.Register(b)
 	}
 
-	go b.Start()
+	go func() {
+		if err := b.Start(); err != nil {
+			logger.Error("bot handler stopped: ", err)
+		}
+	}()
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM)

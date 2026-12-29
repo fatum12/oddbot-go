@@ -44,7 +44,7 @@ func (h *YouTube) Register(b *bot.Bot) {
 func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
 		return
 	}
 
@@ -53,7 +53,7 @@ func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message
 		return
 	}
 	if len(resp.Items) == 0 {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
 		return
 	}
 
@@ -72,7 +72,7 @@ func (h *YouTube) handle(ctx context.Context, b *bot.Bot, message telego.Message
 		),
 	}
 	params.Text, params.Entities = h.renderSearchResult(result)
-	_, err = b.SendMessage(params)
+	_, err = b.SendMessage(ctx, params)
 	return
 }
 
@@ -93,7 +93,7 @@ func (h *YouTube) handleSlider(ctx context.Context, b *bot.Bot, callbackQuery te
 	err = h.cache.Get(ctx, cacheKey, &items)
 	if errors.Is(err, cache.ErrNotFound) {
 		// данные не найдены в кеше - удаляем кнопки навигации из сообщения
-		_, err = b.EditMessageReplyMarkup(&telego.EditMessageReplyMarkupParams{
+		_, err = b.EditMessageReplyMarkup(ctx, &telego.EditMessageReplyMarkupParams{
 			ChatID:    chat.ChatID(),
 			MessageID: message.GetMessageID(),
 		})
@@ -112,7 +112,7 @@ func (h *YouTube) handleSlider(ctx context.Context, b *bot.Bot, callbackQuery te
 			),
 		}
 		params.Text, params.Entities = h.renderSearchResult(items[page-1])
-		_, err = b.EditMessageText(params)
+		_, err = b.EditMessageText(ctx, params)
 	}
 	return
 }
@@ -168,7 +168,7 @@ func (h *YouTube) handleInlineQuery(ctx context.Context, b *bot.Bot, inlineQuery
 			WithThumbnailWidth(thumbnail.Width).
 			WithThumbnailHeight(thumbnail.Height)
 	}
-	err = b.AnswerInlineQuery(&telego.AnswerInlineQueryParams{
+	err = b.AnswerInlineQuery(ctx, &telego.AnswerInlineQueryParams{
 		InlineQueryID: inlineQuery.ID,
 		Results:       results,
 	})

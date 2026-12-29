@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"context"
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	"regexp"
@@ -10,7 +11,7 @@ import (
 var commandRegexp = regexp.MustCompile(`^/([A-Za-zА-ЯЁа-яё0-9_]+)(@\w+)?(?: (.+))?$`)
 
 func commandEqual(command string) th.Predicate {
-	return func(update telego.Update) bool {
+	return func(_ context.Context, update telego.Update) bool {
 		if update.Message == nil {
 			return false
 		}

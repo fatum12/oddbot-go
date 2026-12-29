@@ -27,8 +27,8 @@ func (h *Coin) Register(b *bot.Bot) {
 	})
 }
 
-func (h *Coin) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
+func (h *Coin) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	res := h.sides[rand.Intn(len(h.sides))]
-	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), res))
+	_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), res))
 	return
 }

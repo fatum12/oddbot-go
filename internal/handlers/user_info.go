@@ -24,7 +24,7 @@ func (h *UserInfo) Register(b *bot.Bot) {
 	})
 }
 
-func (h *UserInfo) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
+func (h *UserInfo) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	var entities []tu.MessageEntityCollection
 	if message.From != nil {
 		var from tu.MessageEntityCollection
@@ -40,7 +40,7 @@ func (h *UserInfo) handle(_ context.Context, b *bot.Bot, message telego.Message)
 	}
 	entities = append(entities, tu.Entity("Chat:\n"), chat)
 
-	_, err = b.SendMessage(tu.MessageWithEntities(message.Chat.ChatID(), entities...))
+	_, err = b.SendMessage(ctx, tu.MessageWithEntities(message.Chat.ChatID(), entities...))
 	return
 }
 

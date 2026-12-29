@@ -21,7 +21,7 @@ func (h *Ping) Register(b *bot.Bot) {
 	})
 }
 
-func (*Ping) handle(_ context.Context, b *bot.Bot, message telego.Message) (err error) {
-	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "pong"))
+func (*Ping) handle(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
+	_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "pong"))
 	return
 }

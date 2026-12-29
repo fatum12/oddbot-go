@@ -57,7 +57,7 @@ func (h *GigaChat) Register(b *bot.Bot) {
 func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите запрос"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Укажите запрос"))
 		return
 	}
 
@@ -66,7 +66,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		return
 	}
 	if !ok {
-		_, err = b.SendMessage(
+		_, err = b.SendMessage(ctx,
 			tu.Message(message.Chat.ChatID(), "Обрабатываю предыдущий запрос, подождите").
 				WithReplyParameters(&telego.ReplyParameters{MessageID: message.MessageID}),
 		)
@@ -116,7 +116,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		return
 	}
 	if len(resp.Choices) == 0 {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Не удалось получить ответ"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Не удалось получить ответ"))
 		return
 	}
 
@@ -132,7 +132,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 		if err != nil {
 			return
 		}
-		_, err = b.SendPhoto(
+		_, err = b.SendPhoto(ctx,
 			tu.Photo(message.Chat.ChatID(), telego.InputFile{
 				File: tu.NameReader(bytes.NewReader(image), "result.jpg"),
 			}).
@@ -142,7 +142,7 @@ func (h *GigaChat) handleMessage(ctx context.Context, b *bot.Bot, message telego
 				)),
 		)
 	} else {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), reply.Content))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), reply.Content))
 	}
 	if err != nil {
 		return
@@ -168,7 +168,7 @@ func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message tele
 		return
 	}
 	if !ok {
-		_, err = b.SendMessage(
+		_, err = b.SendMessage(ctx,
 			tu.Message(message.Chat.ChatID(), "Дождитесь ответа на предыдущий запрос").
 				WithReplyParameters(&telego.ReplyParameters{MessageID: message.MessageID}),
 		)
@@ -180,7 +180,7 @@ func (h *GigaChat) handleNewDialog(ctx context.Context, b *bot.Bot, message tele
 	if err != nil {
 		return
 	}
-	_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "История сообщений удалена"))
+	_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "История сообщений удалена"))
 	return
 }
 
@@ -211,7 +211,7 @@ func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery t
 		return
 	}
 	if !ok {
-		err = b.AnswerCallbackQuery(tu.CallbackQuery(callbackQuery.ID).WithText("Обрабатываю предыдущий запрос, подождите"))
+		err = b.AnswerCallbackQuery(ctx, tu.CallbackQuery(callbackQuery.ID).WithText("Обрабатываю предыдущий запрос, подождите"))
 		return
 	}
 	defer h.unlock(ctx, mutex)
@@ -231,7 +231,7 @@ func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery t
 	}
 	if imageID == "" {
 		logger.Info("image id not found in gigachat response")
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), reply.Content))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), reply.Content))
 		return
 	}
 	var image []byte
@@ -239,7 +239,7 @@ func (h *GigaChat) handleRedraw(ctx context.Context, b *bot.Bot, callbackQuery t
 	if err != nil {
 		return
 	}
-	_, err = b.EditMessageMedia(&telego.EditMessageMediaParams{
+	_, err = b.EditMessageMedia(ctx, &telego.EditMessageMediaParams{
 		ChatID:    message.Chat.ChatID(),
 		MessageID: message.MessageID,
 		Media: tu.MediaPhoto(telego.InputFile{
@@ -360,7 +360,7 @@ func (h *GigaChat) handlePhotoAttachment(ctx context.Context, b *bot.Bot, messag
 func (h *GigaChat) reuploadAttachment(ctx context.Context, b *bot.Bot, fileID string) (string, error) {
 	logger := logging.CtxLogger(ctx)
 
-	file, err := b.GetFile(&telego.GetFileParams{FileID: fileID})
+	file, err := b.GetFile(ctx, &telego.GetFileParams{FileID: fileID})
 	if err != nil {
 		return "", errors.WithStack(err)
 	}

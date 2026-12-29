@@ -35,7 +35,7 @@ func (h *Image) Register(b *bot.Bot) {
 func (h *Image) handleCommand(ctx context.Context, b *bot.Bot, message telego.Message) (err error) {
 	query := message.Text
 	if query == "" {
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Укажите поисковый запрос"))
 		return
 	}
 
@@ -50,11 +50,11 @@ func (h *Image) handleCommand(ctx context.Context, b *bot.Bot, message telego.Me
 
 	switch {
 	case len(resp.Items) == 0:
-		_, err = b.SendMessage(tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
+		_, err = b.SendMessage(ctx, tu.Message(message.Chat.ChatID(), "Ничего не найдено"))
 	case len(resp.Items) == 1:
 		item := resp.Items[0]
 		text, entities := h.makeImageCaption(item)
-		_, err = b.SendPhoto(tu.Photo(message.Chat.ChatID(), telego.InputFile{URL: item.Link}).
+		_, err = b.SendPhoto(ctx, tu.Photo(message.Chat.ChatID(), telego.InputFile{URL: item.Link}).
 			WithCaption(text).
 			WithCaptionEntities(entities...),
 		)
@@ -69,7 +69,7 @@ func (h *Image) handleCommand(ctx context.Context, b *bot.Bot, message telego.Me
 				WithCaption(text).
 				WithCaptionEntities(entities...)
 		}
-		_, err = b.SendMediaGroup(params)
+		_, err = b.SendMediaGroup(ctx, params)
 	}
 	return
 }
@@ -102,7 +102,7 @@ func (h *Image) handleInlineQuery(ctx context.Context, b *bot.Bot, inlineQuery t
 			WithPhotoWidth(item.Image.Width)
 	}
 
-	err = b.AnswerInlineQuery(&telego.AnswerInlineQueryParams{
+	err = b.AnswerInlineQuery(ctx, &telego.AnswerInlineQueryParams{
 		InlineQueryID: inlineQuery.ID,
 		Results:       results,
 	})
